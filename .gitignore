@@ -1,0 +1,6 @@
+StartupManager.exe
+bin/
+obj/
+*.user
+*.suo
+.vs/
