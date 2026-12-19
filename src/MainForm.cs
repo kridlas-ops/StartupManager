@@ -26,6 +26,7 @@ namespace StartupManagerApp
         private Label footerHint;
         private PillButton refreshButton;
         private PillButton restoreButton;
+        private SearchBox searchBox;
         private PillButton filterAllButton;
         private PillButton filterOnButton;
         private PillButton filterOffButton;
@@ -34,7 +35,7 @@ namespace StartupManagerApp
         private SectionHeader systemSectionHeader;
         private EmptyState emptyState;
         private AdminBadge adminBadge;
-        private string currentFilter = FilterAll;
+        private string currentFilter = FilterOn;
         private bool adjustingWidths;
         private bool loaded;
         private bool restoreInProgress;
@@ -127,13 +128,18 @@ namespace StartupManagerApp
             restoreButtonWidth = Math.Max(S(122), restoreSize.Width + S(34));
             toolTip.SetToolTip(restoreButton, "Создать точку восстановления системы перед изменениями");
 
+            searchBox = new SearchBox(scale, "Поиск по названию");
+            searchBox.QueryChanged += delegate { ApplyFilter(0); };
+            Controls.Add(searchBox);
+            toolTip.SetToolTip(searchBox, "Поиск программы по названию");
+
             filterAllButton = CreateFilterButton(Theme.Accent, delegate { SetFilter(FilterAll); });
             filterAllButton.AccessibleName = "Показать все программы";
             filterOnButton = CreateFilterButton(Theme.Success, delegate { SetFilter(FilterOn); });
             filterOnButton.AccessibleName = "Показать включённые программы";
             filterOffButton = CreateFilterButton(Color.FromArgb(100, 116, 139), delegate { SetFilter(FilterOff); });
             filterOffButton.AccessibleName = "Показать отключённые программы";
-            filterAllButton.IsSelected = true;
+            filterOnButton.IsSelected = true;
 
             listPanel = new FlowLayoutPanel();
             listPanel.Dock = DockStyle.Fill;
@@ -199,10 +205,21 @@ namespace StartupManagerApp
             restoreButton.Size = new Size(restoreButtonWidth, buttonH);
             restoreButton.Location = new Point(Math.Max(S(215), refreshButton.Left - S(8) - restoreButtonWidth), S(25));
 
+            if (searchBox != null)
+            {
+                int searchHeight = S(32);
+                int searchTop = S(25) + (buttonH - searchHeight) / 2;
+                int searchMinLeft = S(200);
+                int searchRight = restoreButton.Left - S(8);
+                int searchWidth = Math.Min(S(220), Math.Max(S(120), searchRight - searchMinLeft));
+                int searchLeft = Math.Max(searchMinLeft, searchRight - searchWidth);
+                searchBox.Bounds = new Rectangle(searchLeft, searchTop, searchWidth, searchHeight);
+            }
+
             int filterY = S(94);
             int x = S(28);
             int gap = S(8);
-            foreach (PillButton button in new PillButton[] { filterAllButton, filterOnButton, filterOffButton })
+            foreach (PillButton button in new PillButton[] { filterOnButton, filterOffButton, filterAllButton })
             {
                 button.Location = new Point(x, filterY);
                 x += button.Width + gap;
@@ -224,7 +241,7 @@ namespace StartupManagerApp
             int filterY = S(94);
             int x = S(28);
             int gap = S(8);
-            foreach (PillButton button in new PillButton[] { filterAllButton, filterOnButton, filterOffButton })
+            foreach (PillButton button in new PillButton[] { filterOnButton, filterOffButton, filterAllButton })
             {
                 button.Location = new Point(x, filterY);
                 x += button.Width + gap;

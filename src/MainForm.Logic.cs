@@ -119,6 +119,9 @@ namespace StartupManagerApp
 
         private bool MatchesFilter(StartupEntry entry)
         {
+            string query = searchBox != null ? searchBox.Query : string.Empty;
+            if (query.Length > 0 && (entry.Name == null ||
+                entry.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0)) return false;
             if (currentFilter == FilterOn) return entry.Enabled;
             if (currentFilter == FilterOff) return !entry.Enabled;
             return true;
@@ -155,7 +158,7 @@ namespace StartupManagerApp
             int visible = 0;
             foreach (StartupItem item in items)
             {
-                if (item.Visible) visible++;
+                if (MatchesFilter(item.Entry)) visible++;
             }
 
             if (visible > 0)
@@ -165,7 +168,13 @@ namespace StartupManagerApp
                 return;
             }
 
-            if (currentFilter == FilterOn)
+            string query = searchBox != null ? searchBox.Query : string.Empty;
+            if (query.Length > 0)
+            {
+                emptyState.TitleText = "Ничего не найдено";
+                emptyState.SubtitleText = "Попробуйте изменить запрос или выбрать другой фильтр.";
+            }
+            else if (currentFilter == FilterOn)
             {
                 emptyState.TitleText = "Включённых программ нет";
                 emptyState.SubtitleText = "Попробуйте выбрать другой фильтр.";

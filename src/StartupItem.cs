@@ -11,6 +11,7 @@ namespace StartupManagerApp
         private readonly StartupEntry entry;
         private readonly float scale;
         private readonly ToggleSwitch toggle;
+        private readonly ToolTip toolTip;
         private readonly Font nameFont;
         private readonly Font commandFont;
         private readonly Font badgeFont;
@@ -34,6 +35,7 @@ namespace StartupManagerApp
         {
             this.entry = entry;
             this.scale = scale;
+            this.toolTip = toolTip;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                      ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.Background;
@@ -108,6 +110,40 @@ namespace StartupManagerApp
                 hover = false;
                 Invalidate();
             }
+            Cursor = Cursors.Default;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            Cursor = GetNameRect().Contains(e.Location) ? Cursors.Hand : Cursors.Default;
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            if (e.Button != MouseButtons.Left || !GetNameRect().Contains(e.Location)) return;
+            try
+            {
+                Clipboard.SetText(entry.Name ?? string.Empty);
+                if (toolTip != null)
+                {
+                    Rectangle nameRect = GetNameRect();
+                    toolTip.Show("Название скопировано", this, nameRect.Left, nameRect.Bottom + S(2), 1500);
+                }
+            }
+            catch { }
+        }
+
+        private Rectangle GetNameRect()
+        {
+            int switchLeft = Width - S(16) - toggle.Width;
+            int statusWidth = S(86);
+            int statusLeft = switchLeft - S(8) - statusWidth;
+            int textX = S(68);
+            int textRight = statusLeft - S(10);
+            int textWidth = Math.Max(S(40), textRight - textX);
+            return new Rectangle(textX, S(10), textWidth, S(23));
         }
 
         private static Bitmap LoadIcon(string path)
@@ -174,13 +210,10 @@ namespace StartupManagerApp
                 entry.Enabled ? Theme.Accent : Theme.Muted, RightFlags);
 
             int textX = S(68);
-            int textRight = statusLeft - S(10);
-            int textWidth = Math.Max(S(40), textRight - textX);
-
-            Rectangle nameRect = new Rectangle(textX, S(10), textWidth, S(23));
+            Rectangle nameRect = GetNameRect();
             TextRenderer.DrawText(g, entry.Name, nameFont, nameRect, Theme.Text, LeftFlags);
 
-            Rectangle commandRect = new Rectangle(textX, S(33), textWidth, S(20));
+            Rectangle commandRect = new Rectangle(textX, S(33), nameRect.Width, S(20));
             TextRenderer.DrawText(g, entry.Command, commandFont, commandRect, Theme.Muted, LeftFlags);
 
             Color badgeBack, badgeFore;
