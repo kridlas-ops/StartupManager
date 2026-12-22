@@ -26,6 +26,7 @@ namespace StartupManagerApp
             {
                 if (!createdNew) return 0;
 
+                Application.SetHighDpiMode(HighDpiMode.SystemAware);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

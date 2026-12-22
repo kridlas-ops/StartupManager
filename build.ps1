@@ -1,41 +1,41 @@
+param(
+    [ValidateSet('Release', 'Debug')]
+    [string]$Configuration = 'Release',
+    [switch]$SelfContained
+)
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-if (-not (Test-Path -LiteralPath $csc)) {
-    $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
-}
-if (-not (Test-Path -LiteralPath $csc)) {
-    throw 'C# compiler (.NET Framework 4.x) was not found.'
-}
-
+$project = Join-Path $root 'StartupManager.csproj'
 $outPath = Join-Path $root 'StartupManager.exe'
-$manifest = Join-Path $root 'src\app.manifest'
-$icon = Join-Path $root 'assets\app.ico'
-$sources = Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.cs' |
-    Sort-Object Name |
-    ForEach-Object { $_.FullName }
+$publishDir = Join-Path $root 'bin\publish\win-x64'
 
-$compilerArgs = @(
-    '/nologo',
-    '/target:winexe',
-    '/platform:anycpu',
-    '/optimize+',
-    '/codepage:65001',
-    ('/win32manifest:' + $manifest),
-    ('/out:' + $outPath),
-    '/r:System.dll',
-    '/r:System.Core.dll',
-    '/r:System.Drawing.dll',
-    '/r:System.Windows.Forms.dll',
-    '/r:Microsoft.CSharp.dll'
-)
-if (Test-Path -LiteralPath $icon) {
-    $compilerArgs += ('/win32icon:' + $icon)
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+    throw '.NET SDK (dotnet) was not found.'
 }
-$compilerArgs += $sources
+if (-not (Test-Path -LiteralPath $project)) {
+    throw "Project file was not found: $project"
+}
 
-& $csc @compilerArgs
+if (Test-Path -LiteralPath $publishDir) {
+    Remove-Item -LiteralPath $publishDir -Recurse -Force
+}
+$selfContainedValue = if ($SelfContained) { 'true' } else { 'false' }
+
+& dotnet publish $project -c $Configuration -r win-x64 --self-contained $selfContainedValue `
+    -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o $publishDir
 if ($LASTEXITCODE -ne 0) {
-    throw "Compilation failed (exit code $LASTEXITCODE)."
+    throw "Publish failed (exit code $LASTEXITCODE)."
+}
+
+$publishedExe = Join-Path $publishDir 'StartupManager.exe'
+if (-not (Test-Path -LiteralPath $publishedExe)) {
+    throw "Published executable was not found: $publishedExe"
+}
+try {
+    Copy-Item -LiteralPath $publishedExe -Destination $outPath -Force -ErrorAction Stop
+}
+catch {
+    throw "Failed to replace ${outPath}. Close StartupManager.exe and try again. $($_.Exception.Message)"
 }
 Write-Host "Built: $outPath"

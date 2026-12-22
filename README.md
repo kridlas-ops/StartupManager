@@ -1,4 +1,4 @@
-# Автозапуск 1.1
+# Автозапуск 2.0
 
 Небольшой менеджер автозагрузки для Windows 11 с простым графическим интерфейсом и ползунками включения/отключения.
 
@@ -40,13 +40,19 @@
 
 ## Сборка
 
-Нужен .NET Framework 4.x (входит в Windows 11) — компилятор `csc.exe` уже есть в системе.
+Нужен .NET 10 SDK (C# 14, WinForms, `net10.0-windows`). Сторонние пакеты не используются.
+
+```powershell
+pwsh -NoProfile -File .\build.ps1
+```
+
+Скрипт также работает в Windows PowerShell 5.1:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Результат — `StartupManager.exe`. Иконка пересоздаётся скриптом `tools\make-icon.ps1`.
+Сборка идёт через `dotnet publish` в `bin\publish\win-x64`, готовый `StartupManager.exe` копируется в корень проекта. По умолчанию это framework-dependent single-file: на целевой машине нужен .NET 10 Desktop Runtime. Для автономной сборки добавьте ключ `-SelfContained`. Иконка пересоздаётся скриптом `tools\make-icon.ps1`.
 
 ## Служебные команды
 

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -25,12 +26,14 @@ namespace StartupManagerApp
             countFont = Theme.Regular(9f);
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string TitleText
         {
             get { return titleText; }
             set { titleText = value ?? string.Empty; Invalidate(); }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string CountText
         {
             get { return countText; }
